@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رصد الميدان | مسح كرت البدلة عبر نقاط NFC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #070709;
+      --bg-card: rgba(18, 16, 14, 0.9);
+      --border-subtle: rgba(201, 162, 75, 0.28);
+      --gold: #c9a24b;
+      --gold-light: #e6c675;
+      --burgundy: #5a1826;
+      --text-main: #f5f2ec;
+      --text-muted: #a69e92;
+      --ok: #28a745;
+      --warn: #e09f3e;
+      --miss: #d9534f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(90, 24, 38, 0.26), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(201, 162, 75, 0.1), transparent 45%),
+        var(--bg-void);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--burgundy), #241216);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--gold-light);
+      font-size: 0.95rem;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .role-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #0b0a08;
+    }
+
+    /* Views */
+    .view-section {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mono {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.5px;
+    }
+
+    select, input {
+      width: 100%;
+      background: #12100e;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      border-radius: 12px;
+      outline: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #0c0a07;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-outline {
+      background: rgba(201, 162, 75, 0.12);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-light);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Field Station Terminal */
+    .station-banner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 640px) {
+      .station-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .nfc-reader-zone {
+      border: 1.5px dashed var(--gold);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      background: rgba(201, 162, 75, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .uniform-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    @media (max-width: 720px) {
+      .uniform-cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .uniform-card-btn {
+      background: linear-gradient(160deg, #1a1512, #0f0d0b);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: right;
+      color: var(--text-main);
+      font-family: 'Cairo', sans-serif;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .uniform-card-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .uniform-card-btn .emp-code {
+      color: var(--gold-light);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .uniform-card-btn .emp-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .uniform-card-btn .emp-route {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .alert-box.show {
+      display: block;
+    }
+
+    .alert-ok {
+      background: rgba(40, 167, 69, 0.16);
+      border: 1px solid rgba(40, 167, 69, 0.5);
+      color: #8bf0a2;
+    }
+
+    .alert-warn {
+      background: rgba(217, 83, 79, 0.18);
+      border: 1px solid rgba(217, 83, 79, 0.5);
+      color: #ff9c99;
+    }
+
+    /* Timeline & Lists */
+    .route-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .point-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .point-item.done {
+      border-color: rgba(40, 167, 69, 0.5);
+      background: rgba(40, 167, 69, 0.08);
+    }
+
+    .point-item.missed {
+      border-color: rgba(217, 83, 79, 0.45);
+      background: rgba(217, 83, 79, 0.07);
+    }
+
+    .point-info h4 {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .point-info span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pill-done {
+      background: rgba(40, 167, 69, 0.2);
+      color: #6ee787;
+      border: 1px solid rgba(40, 167, 69, 0.45);
+    }
+
+    .pill-pending {
+      background: rgba(224, 159, 62, 0.16);
+      color: #f6c46d;
+      border: 1px solid rgba(224, 159, 62, 0.4);
+    }
+
+    .pill-missed {
+      background: rgba(217, 83, 79, 0.2);
+      color: #ff8c89;
+      border: 1px solid rgba(217, 83, 79, 0.45);
+    }
+
+    /* Supervisor KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .kpi-num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Supervisor Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      text-align: right;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th {
+      color: var(--gold-light);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .assign-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .assign-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">NFC</div>
+        <div>
+          <h1>رصد تحركات عمال النظافة</h1>
+          <p>قراءة كرت البدلة عبر نقاط الميدان ومطابقة المسار المرسوم</p>
+        </div>
+      </div>
+
+      <div class="role-tabs">
+        <button class="tab-btn active" id="tabStation" onclick="switchView('station')">جهاز النقطة الميدانية</button>
+        <button class="tab-btn" id="tabSupervisor" onclick="switchView('supervisor')">لوحة المشرف</button>
+      </div>
+    </header>
+
+    <!-- 1. FIELD STATION READER VIEW -->
+    <section class="view-section active" id="view-station">
+      <div class="card">
+        <div class="card-title">
+          <span>1. موقع جهاز النقطة الميدانية الحالي</span>
+          <span class="mono" id="stationCodeBadge">STATION: P1</span>
+        </div>
+
+        <div class="station-banner">
+          <select id="stationSelect" onchange="onStationChange()"></select>
+          <button class="btn-outline" onclick="startLiveUniformNfcReader()">تشغيل قارئ NFC لكرت البدلة</button>
+        </div>
+
+        <div id="stationFeedback" class="alert-box" style="margin-top: 12px;"></div>
+      </div>
+
+      <!-- Tap Employee Uniform Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>2. تمرير كرت البدلة على جهاز النقطة</span>
+          <span class="mono">UNIFORM NFC TAP</span>
+        </div>
+
+        <div class="nfc-reader-zone">
+          <p style="font-size: 0.86rem; color: var(--text-muted);">
+            عند وصول العامل إلى هذه النقطة، يمرر <strong>كرت بدلته</strong> على جهاز النقطة الميدانية لتسجيل حضوره وتحركه تلقائياً (اضغط على بطاقة العامل أدناه لمحاكاة التمرير):
+          </p>
+          <div class="uniform-cards-grid" id="uniformCardsGrid"></div>
+        </div>
+      </div>
+
+      <!-- Recent Scans at This Station -->
+      <div class="card">
+        <div class="card-title">
+          <span>3. آخر القراءات المسجلة في الميدان</span>
+          <span class="mono" id="stationCountMono">0 قراءة</span>
+        </div>
+        <div class="route-list" id="stationRecentList"></div>
+      </div>
+    </section>
+
+    <!-- 2. SUPERVISOR DASHBOARD VIEW -->
+    <section class="view-section" id="view-supervisor">
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-num" id="kpiWorkers">3</div>
+          <div class="kpi-label">إجمالي العمال</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-num" id="kpiActive">0</div>
+          <div class="kpi-label">بدأوا الدوام</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-num" id="kpiCompleted">0%</div>
+          <div class="kpi-label">نسبة الالتزام بالمسار</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-num" id="kpiMissed" style="color: #ff8c89;">0</div>
+          <div class="kpi-label">نقاط متخلف عنها</div>
+        </div>
+      </div>
+
+      <!-- Assign Route Points -->
+      <div class="card">
+        <div class="card-title">
+          <span>رسم وتعديل مسار العامل</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn-outline" onclick="evaluateComplianceNow()">فحص التخلف عن المسار</button>
+            <button class="btn-outline" onclick="exportCsvReport()">تصدير تقرير CSV</button>
+          </div>
+        </div>
+        <div class="assign-row">
+          <select id="assignWorkerSelect">
+            <option value="EMP-01">EMP-01 — أحمد سالم (قطاع الشمال)</option>
+            <option value="EMP-02">EMP-02 — محمد عتيق (قطاع الوسط)</option>
+            <option value="EMP-03">EMP-03 — خالد ناصر (قطاع الجنوب)</option>
+          </select>
+          <select id="assignPointSelect"></select>
+          <button class="btn-gold" onclick="assignPointToWorker()">+ إضافة نقطة للمسار</button>
+        </div>
+      </div>
+
+      <!-- Compliance Table -->
+      <div class="card">
+        <div class="card-title">
+          <span>مطابقة المخطط المرسوم مع مسح كرت البدلة</span>
+          <button class="btn-outline" onclick="resetDemoData()">إعادة ضبط التجربة</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كرت البدلة / العامل</th>
+                <th>وقت بدء الدوام</th>
+                <th>المسار المرسوم</th>
+                <th>ما تم مسحه فعلياً</th>
+                <th>النتيجة (التزام / تخلف)</th>
+              </tr>
+            </thead>
+            <tbody id="supervisorTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Field Log -->
+      <div class="card">
+        <div class="card-title">
+          <span>سجل حركات كروت البدلات في النقاط</span>
+          <span class="mono">AUDIT TRAIL</span>
+        </div>
+        <div class="route-list" id="liveLogList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STATIONS = [
+      { id: "P1", name: "نقطة P1 — مدخل الشارع الرئيسي (شمال)", sector: "شمال" },
+      { id: "P2", name: "نقطة P2 — تقاطع المنتصف (شمال)", sector: "شمال" },
+      { id: "P3", name: "نقطة P3 — ساحة الحاويات الشمالية (شمال)", sector: "شمال" },
+      { id: "P4", name: "نقطة P4 — ممر السوق المركزي (وسط)", sector: "وسط" },
+      { id: "P5", name: "نقطة P5 — دوار البلدية (وسط)", sector: "وسط" },
+      { id: "P6", name: "نقطة P6 — الساحة الجنوبية (جنوب)", sector: "جنوب" },
+      { id: "P7", name: "نقطة P7 — نهاية الطريق الدائري (جنوب)", sector: "جنوب" }
+    ];
+
+    const DEFAULT_EMPLOYEES = {
+      "EMP-01": {
+        cardId: "EMP-01",
+        name: "أحمد سالم",
+        sector: "قطاع الشمال",
+        shiftStarted: false,
+        startTime: null,
+        evaluated: false,
+        assignedPoints: ["P1", "P2", "P3"],
+        scanned: {}
+      },
+      "EMP-02": {
+        cardId: "EMP-02",
+        name: "محمد عتيق",
+        sector: "قطاع الوسط",
+        shiftStarted: false,
+        startTime: null,
+        evaluated: false,
+        assignedPoints: ["P4", "P5"],
+        scanned: {}
+      },
+      "EMP-03": {
+        cardId: "EMP-03",
+        name: "خالد ناصر",
+        sector: "قطاع الجنوب",
+        shiftStarted: false,
+        startTime: null,
+        evaluated: false,
+        assignedPoints: ["P6", "P7"],
+        scanned: {}
+      }
+    };
+
+    let employees = JSON.parse(localStorage.getItem("uniform_nfc_emps_v1")) || structuredClone(DEFAULT_EMPLOYEES);
+    let logs = JSON.parse(localStorage.getItem("uniform_nfc_logs_v1")) || [];
+
+    function saveState() {
+      localStorage.setItem("uniform_nfc_emps_v1", JSON.stringify(employees));
+      localStorage.setItem("uniform_nfc_logs_v1", JSON.stringify(logs));
+    }
+
+    function switchView(view) {
+      document.getElementById("tabStation").classList.toggle("active", view === "station");
+      document.getElementById("tabSupervisor").classList.toggle("active", view === "supervisor");
+      document.getElementById("view-station").classList.toggle("active", view === "station");
+      document.getElementById("view-supervisor").classList.toggle("active", view === "supervisor");
+      if (view === "supervisor") renderSupervisorView();
+      else renderStationView();
+    }
+
+    function getCurrentStation() {
+      const id = document.getElementById("stationSelect").value;
+      return STATIONS.find(s => s.id === id) || STATIONS[0];
+    }
+
+    function onStationChange() {
+      const st = getCurrentStation();
+      document.getElementById("stationCodeBadge").textContent = `STATION: ${st.id}`;
+      renderStationView();
+    }
+
+    // Core action: Uniform NFC Card tapped on Field Station Device
+    function tapUniformCard(cardId) {
+      const emp = employees[cardId];
+      const station = getCurrentStation();
+      if (!emp || !station) return;
+
+      const nowTime = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => processUniformTap(emp, station, nowTime, `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`),
+          () => processUniformTap(emp, station, nowTime, "موقع النقطة الميدانية")
+        );
+      } else {
+        processUniformTap(emp, station, nowTime, "موقع النقطة الميدانية");
+      }
+    }
+
+    function processUniformTap(emp, station, timeStr, gpsStr) {
+      if (!emp.shiftStarted) {
+        emp.shiftStarted = true;
+        emp.startTime = timeStr;
+      }
+
+      const isWithinPlan = emp.assignedPoints.includes(station.id);
+
+      if (isWithinPlan) {
+        emp.scanned[station.id] = { time: timeStr, gps: gpsStr };
+        addLog(emp, station.name, `مطابق للمسار المرسوم • ${gpsStr}`, "ok");
+        showFeedback(`تم مسح كرت البدلة (${emp.cardId} - ${emp.name}) في ${station.name} الساعة ${timeStr} — مطابق للمخطط.`, true);
+      } else {
+        addLog(emp, station.name, "تنبيه: تواجد في نقطة خارج المسار المرسوم له!", "miss");
+        showFeedback(`تنبيه: (${emp.name}) مسح كرت بدلته في ${station.name} وهي خارج المسار المرسوم له (${emp.assignedPoints.join(" → ")})!`, false);
+      }
+
+      saveState();
+      renderStationView();
+    }
+
+    // Real Web NFC Reader on Station Device (reads employee badge ID like EMP-01)
+    async function startLiveUniformNfcReader() {
+      if (!("NDEFReader" in window)) {
+        showFeedback("متصفح هذا الجهاز لا يدعم Web NFC المباشر؛ استخدم بطاقات المحاكاة بالأسفل للتجربة.", false);
+        return;
+      }
+      try {
+        const ndef = new NDEFReader();
+        await ndef.scan();
+        showFeedback("جهاز النقطة جاهز: قرّب كرت بدلة العامل الآن...", true);
+        ndef.onreading = event => {
+          const decoder = new TextDecoder();
+          for (const record of event.message.records) {
+            const raw = decoder.decode(record.data).trim().toUpperCase();
+            const match = raw.match(/EMP-\d{2}/);
+            if (match && employees[match[0]]) {
+              tapUniformCard(match[0]);
+            } else {
+              showFeedback(`تمت قراءة بطاقة غير مسجلة: ${raw}`, false);
+            }
+          }
+        };
+      } catch (err) {
+        showFeedback("تعذر تشغيل قارئ NFC: تأكد من تفعيل NFC في إعدادات الجهاز.", false);
+      }
+    }
+
+    function addLog(emp, stationName, note, status) {
+      const time = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
+      logs.unshift({
+        cardId: emp.cardId,
+        empName: emp.name,
+        stationName,
+        note,
+        status,
+        time
+      });
+      if (logs.length > 30) logs.pop();
+    }
+
+    function showFeedback(msg, isOk) {
+      const box = document.getElementById("stationFeedback");
+      box.textContent = msg;
+      box.className = `alert-box show ${isOk ? "alert-ok" : "alert-warn"}`;
+    }
+
+    function renderStationView() {
+      const st = getCurrentStation();
+      const grid = document.getElementById("uniformCardsGrid");
+
+      grid.innerHTML = Object.values(employees).map(emp => {
+        const doneCount = emp.assignedPoints.filter(pid => emp.scanned[pid]).length;
+        return `
+          <button class="uniform-card-btn" onclick="tapUniformCard('${emp.cardId}')">
+            <span class="emp-code">🪪 ${emp.cardId}</span>
+            <span class="emp-name">${emp.name}</span>
+            <span class="emp-route">المسار المرسوم: ${emp.assignedPoints.join(" → ")}</span>
+            <span class="emp-route" style="color: var(--gold-light);">المنجز: ${doneCount} من ${emp.assignedPoints.length}</span>
+          </button>
+        `;
+      }).join("");
+
+      const stationLogs = logs.filter(l => l.stationName.includes(st.id));
+      document.getElementById("stationCountMono").textContent = `${stationLogs.length} قراءة`;
+
+      const recentList = document.getElementById("stationRecentList");
+      recentList.innerHTML = stationLogs.length
+        ? stationLogs.map(l => `
+            <div class="point-item ${l.status === "ok" ? "done" : "missed"}">
+              <div class="point-info">
+                <h4>${l.empName} (${l.cardId})</h4>
+                <span>${l.note}</span>
+              </div>
+              <span class="mono">${l.time}</span>
+            </div>
+          `).join("")
+        : `<p style="color: var(--text-muted); font-size: 0.85rem;">لم يتم تمرير أي كرت بدلة في (${st.name}) بعد.</p>`;
+    }
+
+    function assignPointToWorker() {
+      const cardId = document.getElementById("assignWorkerSelect").value;
+      const pointId = document.getElementById("assignPointSelect").value;
+      const emp = employees[cardId];
+      if (emp && !emp.assignedPoints.includes(pointId)) {
+        emp.assignedPoints.push(pointId);
+        emp.evaluated = false;
+        saveState();
+        renderSupervisorView();
+      }
+    }
+
+    function evaluateComplianceNow() {
+      Object.values(employees).forEach(emp => {
+        emp.evaluated = true;
+      });
+      saveState();
+      renderSupervisorView();
+    }
+
+    function renderSupervisorView() {
+      const list = Object.values(employees);
+      const startedCount = list.filter(e => e.shiftStarted).length;
+      let totalAssigned = 0;
+      let totalDone = 0;
+      let totalMissed = 0;
+
+      const tbody = document.getElementById("supervisorTableBody");
+      tbody.innerHTML = list.map(emp => {
+        const donePts = emp.assignedPoints.filter(pid => emp.scanned[pid]);
+        const missedPts = emp.assignedPoints.filter(pid => !emp.scanned[pid]);
+        totalAssigned += emp.assignedPoints.length;
+        totalDone += donePts.length;
+        if (emp.evaluated) totalMissed += missedPts.length;
+
+        let statusBadge = `<span class="status-pill pill-pending">قيد المتابعة</span>`;
+        if (donePts.length === emp.assignedPoints.length && emp.assignedPoints.length > 0) {
+          statusBadge = `<span class="status-pill pill-done">ملتزم بالمسار 100%</span>`;
+        } else if (emp.evaluated && missedPts.length > 0) {
+          statusBadge = `<span class="status-pill pill-missed">متخلف عن (${missedPts.join(", ")})</span>`;
+        }
+
+        return `
+          <tr>
+            <td><strong>${emp.name}</strong><br><span class="mono" style="color:var(--gold-light);">${emp.cardId} • ${emp.sector}</span></td>
+            <td>${emp.shiftStarted ? "🟢 " + emp.startTime : "⚪ لم يبدأ"}</td>
+            <td class="mono">${emp.assignedPoints.join(" → ")}</td>
+            <td class="mono">${donePts.length ? donePts.join(" , ") : "لا يوجد"}</td>
+            <td>${statusBadge}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const pct = totalAssigned ? Math.round((totalDone / totalAssigned) * 100) : 0;
+      document.getElementById("kpiWorkers").textContent = list.length;
+      document.getElementById("kpiActive").textContent = startedCount;
+      document.getElementById("kpiCompleted").textContent = pct + "%";
+      document.getElementById("kpiMissed").textContent = totalMissed;
+
+      const logContainer = document.getElementById("liveLogList");
+      logContainer.innerHTML = logs.length
+        ? logs.map(l => `
+            <div class="point-item ${l.status === "ok" ? "done" : "missed"}">
+              <div class="point-info">
+                <h4>${l.empName} (${l.cardId}) — ${l.stationName}</h4>
+                <span>${l.note}</span>
+              </div>
+              <span class="mono">${l.time}</span>
+            </div>
+          `).join("")
+        : `<p style="color: var(--text-muted); font-size: 0.85rem;">لا توجد حركات مسجلة بعد.</p>`;
+    }
+
+    function exportCsvReport() {
+      const rows = [["كرت البدلة", "اسم العامل", "القطاع", "بداية الدوام", "المسار المرسوم", "النقاط الممسوحة", "النقاط المتخلف عنها"]];
+      Object.values(employees).forEach(emp => {
+        const done = emp.assignedPoints.filter(p => emp.scanned[p]);
+        const missed = emp.assignedPoints.filter(p => !emp.scanned[p]);
+        rows.push([
+          emp.cardId,
+          emp.name,
+          emp.sector,
+          emp.startTime || "لم يبدأ",
+          emp.assignedPoints.join(" - "),
+          done.join(" - ") || "لا يوجد",
+          missed.join(" - ") || "لا يوجد"
+        ]);
+      });
+      const csvContent = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "تقرير_التزام_العمال_NFC.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetDemoData() {
+      employees = structuredClone(DEFAULT_EMPLOYEES);
+      logs = [];
+      saveState();
+      renderStationView();
+      renderSupervisorView();
+    }
+
+    (function init() {
+      const stationSel = document.getElementById("stationSelect");
+      const assignSel = document.getElementById("assignPointSelect");
+      const optionsHtml = STATIONS.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+      stationSel.innerHTML = optionsHtml;
+      assignSel.innerHTML = optionsHtml;
+
+      // Support ?station=P2 URL parameter so each field device opens directly on its point
+      const params = new URLSearchParams(window.location.search);
+      const stParam = params.get("station");
+      if (stParam && STATIONS.some(s => s.id === stParam.toUpperCase())) {
+        stationSel.value = stParam.toUpperCase();
+      }
+      onStationChange();
+    })();
+  </script>
+</body>
+</html>
